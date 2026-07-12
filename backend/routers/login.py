@@ -1,6 +1,6 @@
 import os
 import difflib
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel, Field
@@ -24,6 +24,9 @@ router = APIRouter(
     tags=["Login - Multiempresa"]
 )
 
+# Estructura en Memoria RAM para bloqueos temporales
+# { "email": {"intentos": 0, "bloqueado_hasta": datetime} }
+intentos_login_empresa: dict = {}
 
 def sugerir_correo_similar(email_ingresado: str, correos_existentes: List[str]) -> Optional[str]:
     # Buscar similitudes ignorando mayúsculas/minúsculas y espacios
@@ -108,27 +111,53 @@ def login_empresa(
 ):
     email_normalizado = datos.email.strip().lower()
 
+    # 1. Verificar si la cuenta está bloqueada temporalmente
+    if email_normalizado in intentos_login_empresa:
+        estado = intentos_login_empresa[email_normalizado]
+        if estado["bloqueado_hasta"] and datetime.now() < estado["bloqueado_hasta"]:
+            segundos_restantes = int((estado["bloqueado_hasta"] - datetime.now()).total_seconds())
+            raise HTTPException(
+                status_code=429,
+                detail={"mensaje": "Bloqueado", "segundos_restantes": segundos_restantes}
+            )
+        elif estado["bloqueado_hasta"] and datetime.now() >= estado["bloqueado_hasta"]:
+            # El tiempo de bloqueo ya pasó, limpiar el registro
+            del intentos_login_empresa[email_normalizado]
+
     empresa = session.exec(
         select(Empresa).where(
             func.lower(Empresa.email) == email_normalizado
         )
     ).first()
 
-    if not empresa:
-        correos_db = session.exec(select(Empresa.email)).all()
-        sugerencia = sugerir_correo_similar(email_normalizado, [e.lower() for e in correos_db if e])
+    # 2. Lógica en caso de Credenciales Incorrectas
+    if not empresa or empresa.contrasena != datos.contrasena:
+        # Registrar el intento fallido
+        if email_normalizado not in intentos_login_empresa:
+            intentos_login_empresa[email_normalizado] = {"intentos": 0, "bloqueado_hasta": None}
+        
+        intentos_login_empresa[email_normalizado]["intentos"] += 1
+        intentos_actuales = intentos_login_empresa[email_normalizado]["intentos"]
+        
+        # Si llega a 5 intentos, bloquear por 60 segundos
+        if intentos_actuales >= 5:
+            intentos_login_empresa[email_normalizado]["bloqueado_hasta"] = datetime.now() + timedelta(seconds=60)
+            raise HTTPException(
+                status_code=429,
+                detail={"mensaje": "Bloqueado", "segundos_restantes": 60}
+            )
+
+        # Generar el mensaje de error normal
         mensaje = "Credenciales de empresa incorrectas."
-        if sugerencia:
-            mensaje += f" ¿Quisiste decir '{sugerencia}'?"
+        if not empresa:
+            correos_db = session.exec(select(Empresa.email)).all()
+            sugerencia = sugerir_correo_similar(email_normalizado, [e.lower() for e in correos_db if e])
+            if sugerencia:
+                mensaje += f" ¿Quisiste decir '{sugerencia}'?"
+                
         raise HTTPException(
             status_code=401,
             detail=mensaje
-        )
-
-    if empresa.contrasena != datos.contrasena:
-        raise HTTPException(
-            status_code=401,
-            detail="Credenciales de empresa incorrectas."
         )
 
     if not empresa.estado:
@@ -149,6 +178,10 @@ def login_empresa(
         id_empresa=id_empresa_valido,
         descripcion=f"La empresa {empresa.nombre} inició sesión correctamente.",
     )
+
+    # Si llega aquí, el login fue exitoso. Limpiar intentos fallidos.
+    if email_normalizado in intentos_login_empresa:
+        del intentos_login_empresa[email_normalizado]
 
     return {
         "mensaje": "Login de empresa correcto.",

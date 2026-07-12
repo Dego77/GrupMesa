@@ -23,12 +23,18 @@ export class LoginComponent {
     password: ''
   };
 
+  bloqueado: boolean = false;
+  segundosRestantes: number = 0;
+  intervaloReloj: any;
+
   constructor(
     private apiService: ApiService,
     private router: Router
   ) {}
 
   iniciarSesion() {
+
+    if (this.bloqueado) return;
 
     const body = {
 
@@ -63,14 +69,32 @@ export class LoginComponent {
 
           console.error(err);
 
-          console.log(err.error);
-
-          alert(JSON.stringify(err.error));
+          if (err.status === 429 && err.error?.detail?.mensaje === 'Bloqueado') {
+            this.bloqueado = true;
+            this.segundosRestantes = err.error.detail.segundos_restantes || 60;
+            this.iniciarReloj();
+          } else {
+            const mensaje = typeof err.error?.detail === 'string' ? err.error.detail : JSON.stringify(err.error);
+            alert(mensaje);
+          }
 
         }
 
       });
 
+  }
+
+  iniciarReloj() {
+    if (this.intervaloReloj) {
+      clearInterval(this.intervaloReloj);
+    }
+    this.intervaloReloj = setInterval(() => {
+      this.segundosRestantes--;
+      if (this.segundosRestantes <= 0) {
+        this.bloqueado = false;
+        clearInterval(this.intervaloReloj);
+      }
+    }, 1000);
   }
 
 }

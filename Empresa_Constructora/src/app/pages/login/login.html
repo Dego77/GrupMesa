@@ -27,9 +27,20 @@
   ¿Olvidaste tu contraseña?
 </div>
 
+    <div
+      *ngIf="bloqueado"
+      style="background-color: #fee2e2; color: #ef4444; padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; font-size: 14px; font-weight: bold;"
+    >
+      🚫 Demasiados intentos fallidos.<br>
+      Por favor, espera {{ segundosRestantes }}s.
+    </div>
+
     <button
       class="btn-login"
       (click)="iniciarSesion()"
+      [disabled]="bloqueado"
+      [style.opacity]="bloqueado ? '0.5' : '1'"
+      [style.cursor]="bloqueado ? 'not-allowed' : 'pointer'"
     >
       INGRESAR
     </button>
