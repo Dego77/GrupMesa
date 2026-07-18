@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:app_constructora/theme/app_theme.dart';
 import 'package:app_constructora/screens/login_screen.dart';
 import 'package:app_constructora/providers/user_provider.dart';
-
+import 'package:app_constructora/providers/theme_provider.dart';
 import 'package:app_constructora/providers/notification_provider.dart';
 import 'package:app_constructora/services/notification_service.dart';
 
@@ -17,6 +17,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: const MyApp(),
     ),
@@ -28,11 +29,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
     return MaterialApp(
       title: 'Constructora App',
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeProvider.themeMode,
       home: const LoginScreen(),
     );
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -38,7 +38,10 @@ export class DocumentosComponent implements OnInit {
 
   };
 
-  constructor(private api: ApiService){}
+  constructor(
+    private api: ApiService,
+    private cd: ChangeDetectorRef
+  ){}
 
   ngOnInit(): void {
 
@@ -56,6 +59,7 @@ export class DocumentosComponent implements OnInit {
         console.log('DOCUMENTOS:', resp);
 
         this.documentos = resp;
+        this.cd.detectChanges();
 
       });
 
@@ -69,6 +73,7 @@ export class DocumentosComponent implements OnInit {
         console.log('PROYECTOS:', resp);
 
         this.proyectos = resp;
+        this.cd.detectChanges();
 
       });
 
@@ -156,6 +161,7 @@ export class DocumentosComponent implements OnInit {
           };
 
           this.cargarDocumentos();
+          this.cd.detectChanges();
 
         },
 
@@ -164,6 +170,7 @@ export class DocumentosComponent implements OnInit {
           console.error(err);
 
           alert('Error al subir documento');
+          this.cd.detectChanges();
 
         }
 
@@ -181,6 +188,7 @@ export class DocumentosComponent implements OnInit {
       .subscribe(()=>{
 
         this.cargarDocumentos();
+        this.cd.detectChanges();
 
       });
 

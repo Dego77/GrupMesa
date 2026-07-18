@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api';
@@ -45,7 +45,10 @@ export class ComprasComponent implements OnInit {
   materiales: any[] = [];
   detallesCompra: any[] = [];
 
-  constructor(private api: ApiService){}
+  constructor(
+    private api: ApiService,
+    private cd: ChangeDetectorRef
+  ){}
 
   ngOnInit(): void {
     this.cargarProveedores();
@@ -57,24 +60,28 @@ export class ComprasComponent implements OnInit {
   cargarProveedores(){
     this.api.obtenerProveedores().subscribe((resp:any)=>{
       this.proveedores = resp || [];
+      this.cd.detectChanges();
     });
   }
 
   cargarCompras(){
     this.api.obtenerCompras().subscribe((resp:any)=>{
       this.compras = resp || [];
+      this.cd.detectChanges();
     });
   }
 
   cargarMateriales(){
     this.api.obtenerMateriales().subscribe((resp:any)=>{
       this.materiales = resp || [];
+      this.cd.detectChanges();
     });
   }
 
   cargarDetallesCompra(){
     this.api.obtenerDetallesCompra().subscribe((resp:any)=>{
       this.detallesCompra = resp || [];
+      this.cd.detectChanges();
     });
   }
 
@@ -84,6 +91,7 @@ export class ComprasComponent implements OnInit {
       alert('Proveedor registrado exitosamente.');
       this.proveedor = { nombre: '', contacto: '' };
       this.cargarProveedores();
+      this.cd.detectChanges();
     });
   }
 
@@ -99,6 +107,7 @@ export class ComprasComponent implements OnInit {
     this.api.crearCompra(payload).subscribe(()=>{
       alert('Orden de compra registrada como PENDIENTE de aprobación.');
       this.cargarCompras();
+      this.cd.detectChanges();
     });
   }
 
@@ -110,6 +119,7 @@ export class ComprasComponent implements OnInit {
     this.api.crearDetalleCompra(this.detalle).subscribe(()=>{
       alert('Línea de detalle agregada exitosamente.');
       this.cargarDetallesCompra();
+      this.cd.detectChanges();
     });
   }
 
@@ -119,6 +129,7 @@ export class ComprasComponent implements OnInit {
       alert('Material registrado.');
       this.material = { nombre: '', precio: 0, stock: 0 };
       this.cargarMateriales();
+      this.cd.detectChanges();
     });
   }
 
@@ -129,8 +140,12 @@ export class ComprasComponent implements OnInit {
         next: () => {
           alert('Orden de Compra aprobada con éxito. Egreso financiero registrado.');
           this.cargarCompras();
+          this.cd.detectChanges();
         },
-        error: (err) => alert('Error al aprobar: ' + err.error?.detail || err.message)
+        error: (err) => {
+          alert('Error al aprobar: ' + (err.error?.detail || err.message));
+          this.cd.detectChanges();
+        }
       });
     }
   }
@@ -141,8 +156,12 @@ export class ComprasComponent implements OnInit {
         next: () => {
           alert('Orden de Compra rechazada.');
           this.cargarCompras();
+          this.cd.detectChanges();
         },
-        error: (err) => alert('Error al rechazar: ' + err.error?.detail || err.message)
+        error: (err) => {
+          alert('Error al rechazar: ' + (err.error?.detail || err.message));
+          this.cd.detectChanges();
+        }
       });
     }
   }

@@ -160,7 +160,7 @@
 
   </div>
 
-  <!-- PESTAÑA 2: GRÁFICOS Y ESTADÍSTICAS -->
+  <!-- PESTAÑA 2: GRÁFICOS Y ESTADÍSTICAS GENERALES -->
   <div class="tab-content" *ngIf="activeTab === 'graficos'">
 
     <!-- BOTÓN DE EXPORTACIÓN EJECUTIVA COMPLETA -->
@@ -223,12 +223,12 @@
 
             <!-- Dots & Tooltips -->
             <g *ngFor="let pt of svgLinePoints">
-              <circle [attr.cx]="pt.x" [attr.y]="pt.yIng" [attr.cy]="pt.yIng" r="5" fill="#3b82f6" stroke="white" stroke-width="1.5" />
-              <circle [attr.cx]="pt.x" [attr.y]="pt.yEgr" [attr.cy]="pt.yEgr" r="5" fill="#ef4444" stroke="white" stroke-width="1.5" />
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.yIng" r="5" fill="#3b82f6" stroke="white" stroke-width="1.5" />
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.yEgr" r="5" fill="#ef4444" stroke="white" stroke-width="1.5" />
               
               <text [attr.x]="pt.x" y="180" class="axis-text" text-anchor="middle">{{ pt.mes }}</text>
-              <text [attr.x]="pt.x" [attr.y]="pt.yIng - 10" class="tooltip-text ing" text-anchor="middle">{{ pt.ingVal / 1000 }}k</text>
-              <text [attr.x]="pt.x" [attr.y]="pt.yEgr - 10" class="tooltip-text egr" text-anchor="middle">{{ pt.egrVal / 1000 }}k</text>
+              <text [attr.x]="pt.x" [attr.y]="pt.yIng - 10" class="tooltip-text ing" text-anchor="middle">{{ pt.ingVal / 1000 | number:'1.0-0' }}k</text>
+              <text [attr.x]="pt.x" [attr.y]="pt.yEgr - 10" class="tooltip-text egr" text-anchor="middle">{{ pt.egrVal / 1000 | number:'1.0-0' }}k</text>
             </g>
           </svg>
         </div>
@@ -279,13 +279,64 @@
 
   </div>
 
-  <!-- PESTAÑA 3: ESTADO DE RESULTADOS (EXCEL STYLE) -->
+  <!-- PESTAÑA 3: ESTADO DE RESULTADOS DETALLADO CON GRÁFICOS -->
   <div class="tab-content" *ngIf="activeTab === 'estado_resultados'">
+    
+    <!-- BANNER DE ALERTA DE INCONSISTENCIA -->
+    <div *ngIf="estadoResultados?.inconsistencia" class="alert-banner warning">
+      <span class="alert-icon">⚠️</span>
+      <div class="alert-body">
+        <strong>Inconsistencia Contable Detectada:</strong>
+        <p>{{ estadoResultados.inconsistencia_mensaje }}</p>
+      </div>
+    </div>
+
+    <!-- TARJETAS RESUMEN DE KPIs -->
+    <div class="kpi-grid" *ngIf="estadoResultados">
+      <div class="kpi-card income">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-info">
+          <h3>Ingresos Netos</h3>
+          <p class="value">{{ estadoResultados.ingresos_detalle.netos | number:'1.2-2' }} Bs</p>
+          <span class="subtext">Facturación contractual</span>
+        </div>
+      </div>
+      <div class="kpi-card cost">
+        <div class="kpi-icon">🏗️</div>
+        <div class="kpi-info">
+          <h3>Costo Total de Obra</h3>
+          <p class="value">{{ estadoResultados.costos_detalle.costo_total_obra | number:'1.2-2' }} Bs</p>
+          <span class="subtext">Materiales, mano de obra y equipos</span>
+        </div>
+      </div>
+      <div class="kpi-card gross-profit" [class.negative]="estadoResultados.utilidad_bruta_bob < 0">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-info">
+          <h3>Utilidad Bruta</h3>
+          <p class="value">{{ estadoResultados.utilidad_bruta_bob | number:'1.2-2' }} Bs</p>
+          <span class="badge" [ngClass]="estadoResultados.utilidad_bruta_bob >= 0 ? 'positive' : 'negative'">
+            Margen: {{ estadoResultados.margen_bruto_porcentaje | number:'1.1-2' }}%
+          </span>
+        </div>
+      </div>
+      <div class="kpi-card net-profit" [class.negative]="estadoResultados.utilidad_neta_bob < 0">
+        <div class="kpi-icon">🏆</div>
+        <div class="kpi-info">
+          <h3>Utilidad Neta</h3>
+          <p class="value">{{ estadoResultados.utilidad_neta_bob | number:'1.2-2' }} Bs</p>
+          <span class="badge" [ngClass]="estadoResultados.utilidad_neta_bob >= 0 ? 'positive' : 'negative'">
+            Margen: {{ estadoResultados.margen_neto_porcentaje | number:'1.1-2' }}%
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA DE ESTADO DE RESULTADOS DETALLADA -->
     <div class="card reporte-card">
       <div class="card-header-actions">
         <div>
-          <h2>Estado de Resultados (Acumulado Histórico)</h2>
-          <p class="section-desc">Reporte financiero consolidado calculando el costo de ventas en base al inventario final.</p>
+          <h2>Estado de Resultados Detallado</h2>
+          <p class="section-desc">Estructura profesional de pérdidas y ganancias con desgloses contables para construcción.</p>
         </div>
         <div class="export-actions">
           <button class="btn-export pdf-btn" (click)="exportarEstadoResultadosPdf()">
@@ -298,82 +349,414 @@
       </div>
 
       <div class="table-scroll-container" style="background-color: white; padding: 20px;">
-        <div *ngIf="!estadoResultados" style="text-align: center; padding: 40px; color: #64748b;">
-          Cargando datos financieros...
+        <div *ngIf="!estadoResultados" class="loading-state">
+          Cargando datos contables...
         </div>
 
-        <table *ngIf="estadoResultados" class="accounting-table" style="width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse; font-family: 'Courier New', Courier, monospace; font-size: 14px; border: 1px solid #cbd5e1;">
+        <table *ngIf="estadoResultados" class="accounting-table-detailed">
           <thead>
             <tr>
-              <th colspan="2" style="background-color: #0b2c6b; color: white; padding: 12px; text-align: center; font-family: Arial, sans-serif; font-size: 16px;">
+              <th colspan="2" class="company-header">
                 CONSTRUCTPRO S.A.<br>
-                <span style="font-size: 12px; font-weight: normal;">ESTADO DE RESULTADOS CONSOLIDADO</span>
+                <span class="sub-header">ESTADO DE RESULTADOS CONSOLIDADO DETALLADO</span>
               </th>
-            </tr>
-            <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
-              <th style="padding: 10px; text-align: left; font-family: Arial, sans-serif;">CONCEPTO</th>
-              <th style="padding: 10px; text-align: right; font-family: Arial, sans-serif; width: 30%;">MONTO (Bs)</th>
             </tr>
           </thead>
           <tbody>
             <!-- Ingresos -->
-            <tr>
-              <td style="padding: 8px 10px;">Ingresos Operativos Totales</td>
-              <td style="padding: 8px 10px; text-align: right;">{{ estadoResultados.ingresos_operativos_bob | number:'1.2-2' }}</td>
+            <tr class="header-row">
+              <td>1. INGRESOS OPERATIVOS</td>
+              <td class="num"></td>
             </tr>
-            
-            <!-- Costo de Ventas Header -->
-            <tr style="background-color: #f8fafc;">
-              <td colspan="2" style="padding: 15px 10px 5px 10px; font-weight: bold; font-family: Arial, sans-serif; color: #475569;">Determinación del Costo de Ventas:</td>
+            <tr class="indent-1">
+              <td>Ingresos por Contratos de Construcción</td>
+              <td class="num">{{ estadoResultados.ingresos_detalle.contratos | number:'1.2-2' }}</td>
             </tr>
-            <tr>
-              <td style="padding: 8px 10px; padding-left: 30px;">Inventario Inicial</td>
-              <td style="padding: 8px 10px; text-align: right;">{{ estadoResultados.inventario_inicial_bob | number:'1.2-2' }}</td>
+            <tr class="indent-1">
+              <td>Ingresos por Planillas de Avance de Obra</td>
+              <td class="num">{{ estadoResultados.ingresos_detalle.planillas | number:'1.2-2' }}</td>
             </tr>
-            <tr>
-              <td style="padding: 8px 10px; padding-left: 30px;">(+) Compras de Materiales</td>
-              <td style="padding: 8px 10px; text-align: right;">{{ estadoResultados.compras_totales_bob | number:'1.2-2' }}</td>
+            <tr class="indent-1">
+              <td>Ingresos por Órdenes de Cambio y Adicionales</td>
+              <td class="num">{{ estadoResultados.ingresos_detalle.adicionales | number:'1.2-2' }}</td>
             </tr>
-            <tr>
-              <td style="padding: 8px 10px; padding-left: 30px;">(-) Inventario Final Valorizado</td>
-              <td style="padding: 8px 10px; text-align: right; border-bottom: 1px solid #94a3b8;">{{ estadoResultados.inventario_final_bob | number:'1.2-2' }}</td>
+            <tr class="indent-1">
+              <td>Otros Ingresos de Proyectos</td>
+              <td class="num">{{ estadoResultados.ingresos_detalle.otros | number:'1.2-2' }}</td>
             </tr>
-            
-            <!-- Costo de Ventas Total -->
-            <tr>
-              <td style="padding: 8px 10px; font-weight: bold; color: #ef4444;">Costo de Ventas Total</td>
-              <td style="padding: 8px 10px; text-align: right; font-weight: bold; color: #ef4444;">({{ estadoResultados.costo_de_ventas_bob | number:'1.2-2' }})</td>
+            <tr class="indent-1 negative">
+              <td>(-) Descuentos y Devoluciones</td>
+              <td class="num">({{ estadoResultados.ingresos_detalle.descuentos | number:'1.2-2' }})</td>
             </tr>
-            
+            <tr class="total-row">
+              <td>INGRESOS OPERATIVOS NETOS</td>
+              <td class="num underline-double">{{ estadoResultados.ingresos_detalle.netos | number:'1.2-2' }}</td>
+            </tr>
+
+            <!-- Costos Directos -->
+            <tr class="header-row spacing-top">
+              <td>2. COSTOS DIRECTOS DE CONSTRUCCIÓN (COSTO DE OBRA EJECUTADA)</td>
+              <td class="num"></td>
+            </tr>
+            <tr class="indent-1">
+              <td>Materiales Consumidos</td>
+              <td class="num">{{ estadoResultados.costos_detalle.materiales_consumidos | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Mano de Obra Directa (Planillas de Cuadrillas)</td>
+              <td class="num">{{ estadoResultados.costos_detalle.mano_obra_directa | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Subcontratos y Contratos Externos</td>
+              <td class="num">{{ estadoResultados.costos_detalle.subcontratos | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Maquinaria y Equipos (Combustibles y Alquileres)</td>
+              <td class="num">{{ estadoResultados.costos_detalle.maquinaria_equipos | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Transporte y Logística (Fletes de Material)</td>
+              <td class="num">{{ estadoResultados.costos_detalle.transporte_logistica | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Costos Indirectos de Obra (Supervisión y Seguridad)</td>
+              <td class="num">{{ estadoResultados.costos_detalle.indirectos_obra | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="total-row negative">
+              <td>(-) COSTO TOTAL DE OBRA</td>
+              <td class="num">({{ estadoResultados.costos_detalle.costo_total_obra | number:'1.2-2' }})</td>
+            </tr>
+
             <!-- Utilidad Bruta -->
-            <tr style="background-color: #e2e8f0; border-top: 2px solid #cbd5e1; border-bottom: 2px solid #cbd5e1;">
-              <td style="padding: 12px 10px; font-weight: bold; font-family: Arial, sans-serif; font-size: 15px;">UTILIDAD BRUTA</td>
-              <td style="padding: 12px 10px; text-align: right; font-weight: bold; font-size: 15px;">{{ estadoResultados.utilidad_bruta_bob | number:'1.2-2' }}</td>
+            <tr class="result-row yellow-bg">
+              <td>UTILIDAD BRUTA</td>
+              <td class="num">{{ estadoResultados.utilidad_bruta_bob | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1 pct">
+              <td>Margen Bruto (%)</td>
+              <td class="num">{{ estadoResultados.margen_bruto_porcentaje | number:'1.1-2' }}%</td>
             </tr>
 
-            <!-- Gastos Operativos Header -->
-            <tr style="background-color: #f8fafc;">
-              <td colspan="2" style="padding: 15px 10px 5px 10px; font-weight: bold; font-family: Arial, sans-serif; color: #475569;">Gastos Operativos:</td>
+            <!-- Gastos Operativos -->
+            <tr class="header-row spacing-top">
+              <td>3. GASTOS OPERATIVOS (ADMINISTRATIVOS)</td>
+              <td class="num"></td>
             </tr>
-            <tr>
-              <td style="padding: 8px 10px; padding-left: 30px;">Gastos Generales y Administrativos (Planillas y Otros Egresos)</td>
-              <td style="padding: 8px 10px; text-align: right; border-bottom: 1px solid #94a3b8;">{{ estadoResultados.gastos_operativos_bob | number:'1.2-2' }}</td>
+            <tr class="indent-1">
+              <td>Sueldos y Cargas del Personal Administrativo</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.sueldos_administrativos | number:'1.2-2' }}</td>
             </tr>
-            
-            <!-- Utilidad Neta -->
-            <tr style="background-color: #dbeafe; border-top: 2px double #3b82f6; border-bottom: 2px double #3b82f6;">
-              <td style="padding: 15px 10px; font-weight: bold; font-family: Arial, sans-serif; font-size: 16px; color: #1e3a8a;">UTILIDAD NETA DEL EJERCICIO</td>
-              <td style="padding: 15px 10px; text-align: right; font-weight: bold; font-size: 16px; color: #1e3a8a;">{{ estadoResultados.utilidad_neta_bob | number:'1.2-2' }}</td>
+            <tr class="indent-1">
+              <td>Alquiler de Oficinas Administrativas</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.alquiler_oficina | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Servicios Básicos (Luz, Agua)</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.servicios_basicos | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Internet, Enlaces y Telecomunicaciones</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.internet | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Papelería, Útiles e Insumos de Oficina</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.papeleria | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Honorarios Profesionales (Contabilidad y Asesoría)</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.honorarios_profesionales | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Publicidad, Marketing y Propaganda</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.publicidad | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Seguros (Oficinas y Activos Administrativos)</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.seguros | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Depreciación de Activos Fijos</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.depreciacion | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1">
+              <td>Otros Gastos Administrativos Generales</td>
+              <td class="num">{{ estadoResultados.gastos_detalle.otros | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="total-row negative">
+              <td>(-) TOTAL GASTOS OPERATIVOS</td>
+              <td class="num">({{ estadoResultados.gastos_detalle.total_gastos | number:'1.2-2' }})</td>
             </tr>
 
+            <!-- Utilidad Operativa -->
+            <tr class="result-row blue-bg">
+              <td>UTILIDAD OPERATIVA</td>
+              <td class="num">{{ estadoResultados.utilidad_operativa_bob | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1 pct">
+              <td>Margen Operativo (%)</td>
+              <td class="num">{{ estadoResultados.margen_operativo_porcentaje | number:'1.1-2' }}%</td>
+            </tr>
+
+            <!-- Otros Ingresos y Egresos -->
+            <tr class="header-row spacing-top">
+              <td>4. OTROS INGRESOS Y EGRESOS</td>
+              <td class="num"></td>
+            </tr>
+            <tr class="indent-1">
+              <td>Rendimientos Financieros e Intereses Ganados</td>
+              <td class="num">{{ estadoResultados.otros_detalle.otros_ingresos | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1 negative">
+              <td>(-) Gastos Financieros (Comisiones e Intereses de Banco)</td>
+              <td class="num">({{ estadoResultados.otros_detalle.otros_egresos | number:'1.2-2' }})</td>
+            </tr>
+            <tr class="result-row text-bold spacing-top-thin">
+              <td>UTILIDAD ANTES DE IMPUESTOS</td>
+              <td class="num underline">{{ estadoResultados.otros_detalle.utilidad_antes_impuestos | number:'1.2-2' }}</td>
+            </tr>
+
+            <!-- Impuestos y Neta -->
+            <tr class="header-row spacing-top">
+              <td>5. IMPUESTOS SOBRE UTILIDADES</td>
+              <td class="num"></td>
+            </tr>
+            <tr class="indent-1 negative">
+              <td>(-) Impuesto a las Utilidades de las Empresas (IUE 25%)</td>
+              <td class="num">({{ estadoResultados.impuestos_bob | number:'1.2-2' }})</td>
+            </tr>
+            <tr class="result-row double-underline double-border green-bg">
+              <td>UTILIDAD NETA DEL EJERCICIO</td>
+              <td class="num font-large">{{ estadoResultados.utilidad_neta_bob | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="indent-1 pct text-bold">
+              <td>Margen Neto Final (%)</td>
+              <td class="num">{{ estadoResultados.margen_neto_porcentaje | number:'1.1-2' }}%</td>
+            </tr>
           </tbody>
         </table>
-        
-        <div style="text-align: center; margin-top: 20px;">
-          <p style="font-size: 12px; color: #94a3b8;">Este reporte es generado automáticamente. El inventario final ha sido calculado al valor de compra de los ítems en stock.</p>
-        </div>
       </div>
     </div>
+
+    <!-- PANEL DE ANÁLISIS FINANCIERO POR PROYECTO -->
+    <div class="card reporte-card spacing-top">
+      <div class="card-header-actions">
+        <div>
+          <h2>Análisis Financiero por Proyecto</h2>
+          <p class="section-desc">Comparativa en tiempo real de presupuestos, costos incurridos, saldo por cobrar y márgenes proyectados por obra.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll-container">
+        <table class="project-financial-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>Nombre del Proyecto</th>
+              <th>Cliente</th>
+              <th class="num">Utilidad Proy.</th>
+              <th class="num">Margen %</th>
+              <th class="num">Cobrado</th>
+              <th class="num">Saldo Pend.</th>
+              <th>Avance Físico / Fin.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of estadoResultados?.proyectos_detalle">
+              <td><strong>{{ p.nombre }}</strong></td>
+              <td><span class="client-badge">{{ p.cliente }}</span></td>
+              <td class="num" [class.text-green]="p.utilidad_proyectada >= 0" [class.text-red]="p.utilidad_proyectada < 0">
+                {{ p.utilidad_proyectada | number:'1.0-0' }} Bs
+              </td>
+              <td class="num text-bold">
+                <span class="badge" [ngClass]="p.utilidad_proyectada >= 0 ? 'positive' : 'negative'">
+                  {{ p.margen_proyectado | number:'1.1-1' }}%
+                </span>
+              </td>
+              <td class="num text-green text-bold">{{ p.cobrado | number:'1.0-0' }} Bs</td>
+              <td class="num text-orange">{{ p.saldo_pendiente | number:'1.0-0' }} Bs</td>
+              <td>
+                <div class="progress-container">
+                  <div class="progress-label">Fís: {{ p.avance_fisico | number:'1.0-0' }}%</div>
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill physical" [style.width.%]="p.avance_fisico"></div>
+                  </div>
+                  <div class="progress-label font-small">Fin: {{ p.avance_financiero | number:'1.0-0' }}%</div>
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill financial" [style.width.%]="p.avance_financiero"></div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!estadoResultados?.proyectos_detalle || estadoResultados?.proyectos_detalle.length === 0">
+              <td colspan="7" class="no-records-row">No hay datos financieros de proyectos registrados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECCIÓN DE GRÁFICOS FINANCIEROS (DEBAJO DEL ESTADO DE RESULTADOS) -->
+    <div class="charts-report-grid spacing-top" *ngIf="estadoResultados">
+      
+      <!-- GRÁFICO 1: Ingresos vs Costos vs Utilidad -->
+      <div class="card chart-card">
+        <h3>Evolución Mensual (Ingresos vs Costos)</h3>
+        <p class="chart-subtitle">Análisis del flujo mensual acumulado de la constructora.</p>
+        <div class="svg-container">
+          <svg width="100%" height="200" viewBox="0 0 500 200" class="svg-chart">
+            <!-- Grid Lines -->
+            <line x1="30" y1="30" x2="470" y2="30" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="30" y1="85" x2="470" y2="85" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="30" y1="140" x2="470" y2="140" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="30" y1="170" x2="470" y2="170" stroke="#cbd5e1" stroke-width="1.5" />
+
+            <!-- Polylines -->
+            <polyline [attr.points]="linePointsIng" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" />
+            <polyline [attr.points]="linePointsEgr" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Dots -->
+            <g *ngFor="let pt of svgLinePoints">
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.yIng" r="5" fill="#22c55e" stroke="white" stroke-width="1.5" />
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.yEgr" r="5" fill="#ef4444" stroke="white" stroke-width="1.5" />
+              <text [attr.x]="pt.x" y="190" class="axis-text" text-anchor="middle">{{ pt.mes }}</text>
+              <text [attr.x]="pt.x" [attr.y]="pt.yIng - 10" class="tooltip-text text-green" text-anchor="middle">{{ pt.ingVal / 1000 | number:'1.0-0' }}k</text>
+              <text [attr.x]="pt.x" [attr.y]="pt.yEgr - 10" class="tooltip-text text-red" text-anchor="middle">{{ pt.egrVal / 1000 | number:'1.0-0' }}k</text>
+            </g>
+          </svg>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="color-dot green"></span> Ingresos</div>
+          <div class="legend-item"><span class="color-dot red"></span> Costos</div>
+        </div>
+      </div>
+
+      <!-- GRÁFICO 2: Rentabilidad por Proyecto -->
+      <div class="card chart-card">
+        <h3>Rentabilidad y Utilidad por Proyecto</h3>
+        <p class="chart-subtitle">Margen porcentual y utilidad absoluta proyectada.</p>
+        <div class="svg-container">
+          <svg width="100%" height="200" viewBox="0 0 500 200" class="svg-chart">
+            <line x1="30" y1="150" x2="470" y2="150" stroke="#cbd5e1" stroke-width="1.5" />
+            
+            <g *ngFor="let b of barProyectosRentabilidad">
+              <!-- Bar -->
+              <rect [attr.x]="b.x - 20" [attr.y]="150 - b.height" width="40" [attr.height]="b.height" 
+                    [attr.fill]="b.monto >= 0 ? 'url(#greenGrad)' : 'url(#redGrad)'" rx="4" />
+              
+              <!-- Value -->
+              <text [attr.x]="b.x" [attr.y]="140 - b.height" class="bar-value" text-anchor="middle">
+                {{ b.margen | number:'1.0-1' }}%
+              </text>
+              <!-- Label -->
+              <text [attr.x]="b.x" y="170" class="axis-text text-bold" text-anchor="middle">
+                {{ b.nombre.length > 10 ? (b.nombre | slice:0:8) + '..' : b.nombre }}
+              </text>
+              <text [attr.x]="b.x" y="185" class="axis-text font-small" text-anchor="middle">
+                {{ b.monto / 1000 | number:'1.0-0' }}k Bs
+              </text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- GRÁFICO 3: Presupuesto vs Costo Real -->
+      <div class="card chart-card">
+        <h3>Presupuesto Aprobado vs Costo Real Proyectado</h3>
+        <p class="chart-subtitle">Desviación del costo final contra presupuesto base.</p>
+        <div class="svg-container">
+          <svg width="100%" height="200" viewBox="0 0 500 200" class="svg-chart">
+            <line x1="30" y1="150" x2="470" y2="150" stroke="#cbd5e1" stroke-width="1.5" />
+
+            <g *ngFor="let b of barProyectosPresupuestoVsCosto">
+              <!-- Presupuesto Bar -->
+              <rect [attr.x]="b.x - 30" [attr.y]="150 - b.heightPres" width="25" [attr.height]="b.heightPres" fill="url(#blueGrad)" rx="3" />
+              <!-- Costo Bar -->
+              <rect [attr.x]="b.x" [attr.y]="150 - b.heightCosto" width="25" [attr.height]="b.heightCosto" fill="url(#orangeGrad2)" rx="3" />
+
+              <text [attr.x]="b.x - 17" [attr.y]="142 - b.heightPres" class="bar-value font-small" text-anchor="middle">{{ b.presupuesto / 1000 | number:'1.0-0' }}k</text>
+              <text [attr.x]="b.x + 12" [attr.y]="142 - b.heightCosto" class="bar-value font-small" text-anchor="middle">{{ b.costo / 1000 | number:'1.0-0' }}k</text>
+              
+              <text [attr.x]="b.x - 2" y="175" class="axis-text" text-anchor="middle">
+                {{ b.nombre.length > 10 ? (b.nombre | slice:0:8) + '..' : b.nombre }}
+              </text>
+            </g>
+          </svg>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="color-dot blue"></span> Presupuesto</div>
+          <div class="legend-item"><span class="color-dot orange"></span> Costo Proy.</div>
+        </div>
+      </div>
+
+      <!-- GRÁFICO 4: Evolución de Utilidad Acumulada -->
+      <div class="card chart-card">
+        <h3>Evolución de Utilidad Acumulada del Periodo</h3>
+        <p class="chart-subtitle">Crecimiento del margen neto acumulado histórico.</p>
+        <div class="svg-container">
+          <svg width="100%" height="200" viewBox="0 0 500 200" class="svg-chart">
+            <line x1="30" y1="150" x2="470" y2="150" stroke="#cbd5e1" stroke-width="1.5" />
+            <polyline [attr.points]="linePointsAcumulado" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" />
+
+            <g *ngFor="let pt of svgAcumuladoPoints">
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" fill="#6366f1" stroke="white" stroke-width="1.5" />
+              <text [attr.x]="pt.x" y="170" class="axis-text" text-anchor="middle">{{ pt.mes }}</text>
+              <text [attr.x]="pt.x" [attr.y]="pt.y - 10" class="tooltip-text text-indigo" text-anchor="middle">{{ pt.val / 1000 | number:'1.0-0' }}k</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- GRÁFICO 5: Estado de Cobranza -->
+      <div class="card chart-card" style="grid-column: span 2;">
+        <h3>Estado de Cobranza (Ingreso Contractual vs Cobrado)</h3>
+        <p class="chart-subtitle">Progreso de cobro de planillas y anticipos contractuales.</p>
+        <div class="svg-container">
+          <svg width="100%" height="200" viewBox="0 0 800 200" class="svg-chart">
+            <line x1="30" y1="150" x2="770" y2="150" stroke="#cbd5e1" stroke-width="1.5" />
+
+            <g *ngFor="let b of barProyectosCobranza">
+              <!-- Facturado Bar -->
+              <rect [attr.x]="b.x * 1.5 - 20" [attr.y]="150 - b.heightFact" width="30" [attr.height]="b.heightFact" fill="#cbd5e1" rx="3" />
+              <!-- Cobrado Bar -->
+              <rect [attr.x]="b.x * 1.5 + 15" [attr.y]="150 - b.heightCob" width="30" [attr.height]="b.heightCob" fill="#22c55e" rx="3" />
+
+              <text [attr.x]="b.x * 1.5 - 5" [attr.y]="142 - b.heightFact" class="bar-value font-small" text-anchor="middle">{{ b.facturado / 1000 | number:'1.0-0' }}k</text>
+              <text [attr.x]="b.x * 1.5 + 30" [attr.y]="142 - b.heightCob" class="bar-value font-small" text-anchor="middle">{{ b.cobrado / 1000 | number:'1.0-0' }}k</text>
+              
+              <text [attr.x]="b.x * 1.5 + 12" y="170" class="axis-text text-bold" text-anchor="middle">
+                {{ b.nombre }}
+              </text>
+              <text [attr.x]="b.x * 1.5 + 12" y="185" class="axis-text text-green font-small text-bold" text-anchor="middle">
+                Cobrado: {{ b.porcentaje | number:'1.0-0' }}%
+              </text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SVG GRADIENTS DEFINITIONS -->
+    <svg width="0" height="0" style="position: absolute;">
+      <defs>
+        <linearGradient id="greenGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4ade80" />
+          <stop offset="100%" stop-color="#22c55e" />
+        </linearGradient>
+        <linearGradient id="redGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f87171" />
+          <stop offset="100%" stop-color="#ef4444" />
+        </linearGradient>
+        <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#60a5fa" />
+          <stop offset="100%" stop-color="#3b82f6" />
+        </linearGradient>
+        <linearGradient id="orangeGrad2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f87171" />
+          <stop offset="100%" stop-color="#ea580c" />
+        </linearGradient>
+      </defs>
+    </svg>
+
   </div>
 
 </div>

@@ -19,6 +19,7 @@ import { DocumentosComponent } from './pages/documentos/documentos';
 import { LoginAdminComponent } from './pages/login-admin/login-admin';
 import { ActivosComponent } from './pages/activos/activos';
 import { PerfilEmpresaComponent } from './pages/perfil-empresa/perfil-empresa';
+import { CajaProyectadaComponent } from './pages/caja-proyectada/caja-proyectada';
 export const routes: Routes = [
 
   {
@@ -101,6 +102,10 @@ export const routes: Routes = [
 {
   path: 'perfil',
   component: PerfilEmpresaComponent
+},
+{
+  path: 'caja-proyectada',
+  component: CajaProyectadaComponent
 }
 
 

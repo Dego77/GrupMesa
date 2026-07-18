@@ -122,6 +122,14 @@
           <span>Activos Fijos</span>
         </li>
 
+        <li *ngIf="!esAdminGeneral" routerLink="/dashboard/caja-proyectada" routerLinkActive="active">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span>Caja Proyectado</span>
+        </li>
+
         <li *ngIf="!esAdminGeneral" routerLink="/dashboard/perfil" routerLinkActive="active">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />

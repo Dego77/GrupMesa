@@ -1,0 +1,250 @@
+<div class="caja-proyectada-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>📈 Flujo de Caja Proyectado</h1>
+    <p class="subtitle">Análisis predictivo de liquidez y simulación financiera a 6 meses para la constructora.</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loader-container">
+    <div class="spinner"></div>
+    <p>Simulando flujos de caja y cargando datos reales...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-container">
+    <span class="error-icon">⚠️</span>
+    <h3>Error al cargar los datos financieros</h3>
+    <p>No se pudo conectar con el servidor contable. Verifique que los registros de su empresa estén al día.</p>
+    <button class="retry-btn" (click)="cargarDatos()">Reintentar</button>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!loading && !error && cajaData">
+    
+    <!-- Alerta de Liquidez / Déficit -->
+    <div *ngIf="cajaData.deficit_detectado" class="alert-banner warning">
+      <span class="alert-icon">⚠️</span>
+      <div>
+        <strong>¡ALERTA DE LIQUIDEZ DETECTADA!</strong>
+        <p>Se proyecta un balance de efectivo negativo para el mes de <strong>{{ cajaData.mes_deficit_critico }}</strong> por un monto estimado de <strong>{{ cajaData.monto_deficit_critico | number:'1.2-2' }} Bs</strong>. Se recomienda a la gerencia gestionar líneas de crédito preventivas o revisar las planillas de cobranza.</p>
+      </div>
+    </div>
+
+    <div *ngIf="!cajaData.deficit_detectado" class="alert-banner success">
+      <span class="alert-icon">✅</span>
+      <div>
+        <strong>LIQUIDEZ SALUDABLE</strong>
+        <p>El balance de caja se mantendrá en terreno positivo durante los próximos 6 meses. La constructora cuenta con suficiente flujo operativo para cubrir planillas y obligaciones corrientes.</p>
+      </div>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="kpi-grid">
+      <!-- Ganancias Totales -->
+      <div class="kpi-card inflows">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-info">
+          <h3>Ganancias Totales</h3>
+          <div class="value">{{ cajaData.total_ingresos_acumulados | number:'1.2-2' }} Bs</div>
+          <div class="subtext">Ingresos acumulados (real backend)</div>
+        </div>
+      </div>
+
+      <!-- Pérdidas / Compras -->
+      <div class="kpi-card outflows">
+        <div class="kpi-icon">📉</div>
+        <div class="kpi-info">
+          <h3>Pérdidas (Compras/Egresos)</h3>
+          <div class="value">({{ cajaData.total_egresos_acumulados | number:'1.2-2' }}) Bs</div>
+          <div class="subtext">Egresos acumulados (real backend)</div>
+        </div>
+      </div>
+
+      <!-- Saldo Inicial -->
+      <div class="kpi-card starting-cash">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-info">
+          <h3>Caja Inicial / Balance (Hoy)</h3>
+          <div class="value">{{ cajaData.saldo_inicial_caja | number:'1.2-2' }} Bs</div>
+          <div class="subtext">Saldo neto actual (Ingresos - Egresos)</div>
+        </div>
+      </div>
+
+      <!-- Egresos Proyectados -->
+      <div class="kpi-card outflows">
+        <div class="kpi-icon">📤</div>
+        <div class="kpi-info">
+          <h3>Previsión Egresos (6M)</h3>
+          <div class="value">({{ cajaData.total_egresos_recurrentes_6m | number:'1.2-2' }}) Bs</div>
+          <div class="subtext">Sueldos de personal + costos fijos</div>
+        </div>
+      </div>
+
+      <!-- Saldo Final -->
+      <div class="kpi-card final-balance" [class.negative]="cajaData.saldo_final_proyectado_6m < 0">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-info">
+          <h3>Saldo Proyectado (Mes 6)</h3>
+          <div class="value">{{ cajaData.saldo_final_proyectado_6m | number:'1.2-2' }} Bs</div>
+          <div class="subtext">Caja proyectada a fin de periodo</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico SVG -->
+    <div class="card chart-card">
+      <div class="card-header">
+        <h2>Tendencia de Caja y Previsión de Liquidez</h2>
+        <p class="section-desc">Evolución de caja mensual frente a la línea de equilibrio de 0 Bs.</p>
+      </div>
+
+      <div class="chart-container">
+        <svg [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" width="100%" height="100%">
+          <defs>
+            <!-- Degradado para línea de tendencia -->
+            <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Grid Lines Horizontales -->
+          <line *ngFor="let tick of yTicks" 
+                [attr.x1]="paddingLeft" 
+                [attr.y1]="tick.y" 
+                [attr.x2]="svgWidth - paddingRight" 
+                [attr.y2]="tick.y" 
+                stroke="#e2e8f0" 
+                stroke-width="1"
+                stroke-dasharray="3,3" />
+
+          <!-- Eje Y etiquetas -->
+          <text *ngFor="let tick of yTicks" 
+                [attr.x]="paddingLeft - 10" 
+                [attr.y]="tick.y + 4" 
+                fill="#64748b" 
+                font-size="11" 
+                text-anchor="end" 
+                font-weight="bold">
+            {{ tick.label }} Bs
+          </text>
+
+          <!-- Zona de Riesgo/Déficit (Rojo abajo de cero) -->
+          <rect *ngIf="zeroLineY < svgHeight - paddingBottom"
+                [attr.x]="paddingLeft"
+                [attr.y]="zeroLineY"
+                [attr.width]="svgWidth - paddingLeft - paddingRight"
+                [attr.height]="svgHeight - paddingBottom - zeroLineY"
+                fill="#fee2e2"
+                fill-opacity="0.5" />
+
+          <!-- Línea de Referencia de Cero (0 Bs) -->
+          <line [attr.x1]="paddingLeft" 
+                [attr.y1]="zeroLineY" 
+                [attr.x2]="svgWidth - paddingRight" 
+                [attr.y2]="zeroLineY" 
+                stroke="#ef4444" 
+                stroke-width="1.5" 
+                stroke-dasharray="4,4" />
+
+          <text [attr.x]="svgWidth - paddingRight - 5" 
+                [attr.y]="zeroLineY - 6" 
+                fill="#ef4444" 
+                font-size="10" 
+                font-weight="bold" 
+                text-anchor="end">
+            Línea de Equilibrio (0 Bs)
+          </text>
+
+          <!-- Línea de Tendencia -->
+          <path [attr.d]="pathD" 
+                fill="none" 
+                stroke="#3b82f6" 
+                stroke-width="3" 
+                stroke-linecap="round" />
+
+          <!-- Círculos de mes -->
+          <g *ngFor="let p of chartPoints">
+            <circle [attr.cx]="p.x" 
+                    [attr.cy]="p.y" 
+                    r="5" 
+                    [attr.fill]="p.val >= 0 ? '#3b82f6' : '#ef4444'" 
+                    stroke="white" 
+                    stroke-width="2" />
+            <!-- Valor -->
+            <text [attr.x]="p.x" 
+                  [attr.y]="p.y - 12" 
+                  fill="#1e293b" 
+                  font-size="10" 
+                  font-weight="bold" 
+                  text-anchor="middle">
+              {{ (p.val / 1000) | number:'1.0-0' }}k
+            </text>
+            <!-- Etiqueta X -->
+            <text [attr.x]="p.x" 
+                  [attr.y]="svgHeight - paddingBottom + 20" 
+                  fill="#64748b" 
+                  font-size="11" 
+                  font-weight="bold" 
+                  text-anchor="middle">
+              {{ p.label }}
+            </text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Tabla Detallada -->
+    <div class="card table-card">
+      <div class="card-header">
+        <h2>Detalle Cronológico de la Proyección</h2>
+        <p class="section-desc">Estructura detallada de ingresos y egresos mes a mes.</p>
+      </div>
+
+      <div class="table-scroll-container">
+        <table class="cashflow-table">
+          <thead>
+            <tr>
+              <th>Mes Proyectado</th>
+              <th class="num">Ingresos Proyectados (Cobros)</th>
+              <th class="num">Egresos Proyectados (Costos fijos + sueldos)</th>
+              <th class="num">Saldo Estimado de Caja</th>
+              <th>Estado de Liquidez</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Mes 0: Actual -->
+            <tr class="starting-row">
+              <td><strong>Caja Inicial (Hoy)</strong></td>
+              <td class="num">-</td>
+              <td class="num">-</td>
+              <td class="num text-bold">{{ cajaData.saldo_inicial_caja | number:'1.2-2' }} Bs</td>
+              <td>
+                <span class="status-badge" [class.success]="cajaData.saldo_inicial_caja >= 0" [class.danger]="cajaData.saldo_inicial_caja < 0">
+                  {{ cajaData.saldo_inicial_caja >= 0 ? 'Con Fondos' : 'Déficit' }}
+                </span>
+              </td>
+            </tr>
+
+            <!-- Meses 1 a 6 -->
+            <tr *ngFor="let m of cajaData.proyeccion">
+              <td><strong>{{ m.mes_nombre }}</strong></td>
+              <td class="num text-green">+{{ m.ingresos_proyectados | number:'1.2-2' }} Bs</td>
+              <td class="num text-red">-{{ m.egresos_proyectados | number:'1.2-2' }} Bs</td>
+              <td class="num text-bold" [class.text-red]="m.saldo_proyectado < 0" [class.text-green]="m.saldo_proyectado >= 0">
+                {{ m.saldo_proyectado | number:'1.2-2' }} Bs
+              </td>
+              <td>
+                <span class="status-badge" [class.success]="m.saldo_proyectado >= 0" [class.danger]="m.saldo_proyectado < 0">
+                  {{ m.saldo_proyectado >= 0 ? 'Solvente' : 'Déficit de Caja' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>

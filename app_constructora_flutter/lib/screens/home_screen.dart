@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:app_constructora/theme/app_theme.dart';
 import 'package:app_constructora/providers/user_provider.dart';
+import 'package:app_constructora/providers/theme_provider.dart';
 import 'package:app_constructora/screens/main_screen.dart';
 import 'package:app_constructora/screens/voice_prompt_screen.dart';
 import 'package:app_constructora/screens/notifications_screen.dart';
@@ -13,11 +14,23 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userProvider = context.watch<UserProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
 
     if (!userProvider.hasActiveProject) {
       // Estado vacío para nuevo usuario
       return Scaffold(
-        appBar: AppBar(title: const Text('Inicio')),
+        appBar: AppBar(
+          title: const Text('Inicio'),
+          leading: IconButton(
+            icon: Icon(
+              themeProvider.isDarkMode ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+              color: themeProvider.isDarkMode ? Colors.amber : Colors.black,
+            ),
+            onPressed: () {
+              themeProvider.toggleTheme();
+            },
+          ),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32.0),
@@ -76,6 +89,15 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Inicio'),
+        leading: IconButton(
+          icon: Icon(
+            themeProvider.isDarkMode ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+            color: themeProvider.isDarkMode ? Colors.amber : Colors.black,
+          ),
+          onPressed: () {
+            themeProvider.toggleTheme();
+          },
+        ),
         actions: [
           Consumer<NotificationProvider>(
             builder: (context, notificationProvider, child) {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api';
@@ -67,7 +67,8 @@ export class ActivosComponent implements OnInit {
 
   constructor(
     private apiService: ApiService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private cd: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -88,6 +89,7 @@ export class ActivosComponent implements OnInit {
           }
         }
         this.llenarEventosCalendario();
+        this.cd.detectChanges();
       },
       error: (err) => console.error('Error al cargar activos:', err)
     });
@@ -95,6 +97,7 @@ export class ActivosComponent implements OnInit {
     this.apiService.obtenerProyectos().subscribe({
       next: (res) => {
         this.proyectos = res || [];
+        this.cd.detectChanges();
       },
       error: (err) => console.error('Error al cargar proyectos:', err)
     });
@@ -103,6 +106,7 @@ export class ActivosComponent implements OnInit {
       next: (res) => {
         this.mantenimientos = res || [];
         this.llenarEventosCalendario();
+        this.cd.detectChanges();
       },
       error: (err) => console.error('Error al cargar mantenimientos:', err)
     });
@@ -113,6 +117,7 @@ export class ActivosComponent implements OnInit {
         if (this.activoSeleccionadoHistorial) {
           this.filtrarHistorialActivo(this.activoSeleccionadoHistorial.id_activo);
         }
+        this.cd.detectChanges();
       },
       error: (err) => console.error('Error al cargar historial:', err)
     });
@@ -167,6 +172,7 @@ export class ActivosComponent implements OnInit {
             valor_residual: 0,
             estado: 'Disponible'
           };
+          this.cd.detectChanges();
         });
       },
       error: (err) => alert('Error al crear el activo: ' + err.error?.detail || err.message)
@@ -178,6 +184,7 @@ export class ActivosComponent implements OnInit {
       this.apiService.eliminarActivo(id).subscribe({
         next: () => {
           this.cargarDatos();
+          this.cd.detectChanges();
         },
         error: (err) => alert('Error al eliminar: ' + err.error?.detail || err.message)
       });
@@ -225,6 +232,7 @@ export class ActivosComponent implements OnInit {
         this.apiService.crearHistorialActivo(log).subscribe(() => {
           this.cargarDatos();
           this.draggedAsset = null;
+          this.cd.detectChanges();
         });
       },
       error: (err) => alert('Error al asignar activo: ' + err.message)
@@ -249,6 +257,7 @@ export class ActivosComponent implements OnInit {
 
         this.apiService.crearHistorialActivo(log).subscribe(() => {
           this.cargarDatos();
+          this.cd.detectChanges();
         });
       },
       error: (err) => alert('Error al liberar: ' + err.message)
@@ -397,6 +406,7 @@ export class ActivosComponent implements OnInit {
                 costo: 0,
                 estado: 'Programado'
               };
+              this.cd.detectChanges();
             });
           });
         }

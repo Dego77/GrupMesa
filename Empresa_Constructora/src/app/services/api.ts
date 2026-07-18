@@ -440,4 +440,11 @@ export class ApiService {
       { headers: this.getHeaders() }
     );
   }
+
+  obtenerFlujoCajaProyectado(): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/reportes/flujo-caja`,
+      { headers: this.getHeaders() }
+    );
+  }
 }
