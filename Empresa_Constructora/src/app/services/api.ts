@@ -7,7 +7,7 @@ import { Observable, timeout } from 'rxjs';
 })
 export class ApiService {
 
-  private baseUrl = 'http://127.0.0.1:8000';
+  private baseUrl = 'http://18.223.44.30:8000';
 
   constructor(private http: HttpClient) {}
 
